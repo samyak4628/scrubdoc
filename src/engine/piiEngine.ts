@@ -10,6 +10,7 @@ import {
   SanitizationResult,
   TextSegment,
 } from './types';
+import { stripNullBytes } from './security';
 import {
   normalizeIndianPhone,
   validateIndianPhone,
@@ -72,9 +73,10 @@ function findCandidates(
 ): CandidateMatch[] {
   const candidates: CandidateMatch[] = [];
 
-  // 1. EMAIL
+  // 1. EMAIL (bounded local/label quantifiers & negative lookbehind prevent ReDoS backtracking)
   if (enabledSet.has('EMAIL')) {
-    const emailRegex = /\b[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}\b/g;
+    const emailRegex =
+      /(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]{1,64}@(?:[A-Za-z0-9-]{1,63}\.){1,10}[A-Za-z]{2,24}\b/g;
     let m: RegExpExecArray | null;
     while ((m = emailRegex.exec(text)) !== null) {
       candidates.push({
@@ -484,7 +486,7 @@ function processTextBlock(
  * Single source of truth for original highlighting, sanitized output, category counts, and audit report.
  */
 export function sanitizeDocument(
-  inputText: string,
+  rawInputText: string,
   mode: RedactionMode,
   enabledCategories: Record<PIICategory, boolean>,
   options: {
@@ -492,6 +494,7 @@ export function sanitizeDocument(
     settings?: EngineSettings;
   } = {}
 ): SanitizationResult {
+  const inputText = stripNullBytes(rawInputText);
   const startTime = typeof performance !== 'undefined' ? performance.now() : Date.now();
   const settings = options.settings ?? DEFAULT_ENGINE_SETTINGS;
   const enabledList = ALL_CATEGORY_IDS.filter((c) => enabledCategories[c]);

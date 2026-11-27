@@ -20,6 +20,9 @@ function sanitizeBaseFileName(originalName: string): string {
   return cleaned || 'document';
 }
 
+/**
+ * Builds standardized ScrubDoc download filenames (`scrubdoc-sanitized-...` or `scrubdoc-audit-...`).
+ */
 export function buildExportFileName(
   originalName: string,
   kind: 'txt' | 'csv' | 'audit'
@@ -31,6 +34,9 @@ export function buildExportFileName(
   return `scrubdoc-sanitized-${base}.${kind}`;
 }
 
+/**
+ * Prepares a plain-text sanitized download payload.
+ */
 export function buildTxtExport(
   result: SanitizationResult,
   originalFileName: string
@@ -42,6 +48,9 @@ export function buildTxtExport(
   };
 }
 
+/**
+ * Prepares an RFC-4180 sanitized CSV download payload from either CSV or plain-text results.
+ */
 export function buildCsvExport(
   result: SanitizationResult,
   originalFileName: string
@@ -66,6 +75,9 @@ export function buildCsvExport(
   };
 }
 
+/**
+ * Prepares a zero-PII JSON audit artifact payload containing metrics, timestamps, and status only.
+ */
 export function buildAuditJsonExport(
   result: SanitizationResult,
   originalFileName: string,

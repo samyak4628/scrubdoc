@@ -7,7 +7,12 @@ import {
   FlaskConical,
   ShieldCheck,
 } from 'lucide-react';
-import { ActivityMetadataEntry, PII_CATEGORIES, SanitizationResult } from '../../engine/types';
+import {
+  ActivityMetadataEntry,
+  getRedactionModeLabel,
+  PII_CATEGORIES,
+  SanitizationResult,
+} from '../../engine/types';
 import { AnimatedCounter } from '../AnimatedCounter';
 import { WorkspaceTab } from './WorkspaceLayout';
 
@@ -50,17 +55,17 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('sanitizer')}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs sm:text-sm font-medium bg-[#0E272E] hover:bg-[#0D6E82] text-white transition-colors cursor-pointer shadow-[0_2px_8px_rgba(14,39,46,0.1)]"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs sm:text-sm font-medium bg-[#0E272E] hover:bg-[#0D6E82] text-white transition-colors cursor-pointer shadow-[0_2px_8px_rgba(14,39,46,0.1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D6E82] focus-visible:ring-offset-2"
             >
               <span>Sanitize Document</span>
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </button>
             <button
               type="button"
               onClick={() => onNavigate('tests')}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs sm:text-sm font-medium border border-[#DCE4E8] bg-[#FFFFFF] hover:bg-[#EEF3F5] text-[#0E272E] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-xs sm:text-sm font-medium border border-[#DCE4E8] bg-[#FFFFFF] hover:bg-[#EEF3F5] text-[#0E272E] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D6E82] focus-visible:ring-offset-2"
             >
-              <FlaskConical className="w-4 h-4 text-[#0D6E82]" />
+              <FlaskConical className="w-4 h-4 text-[#0D6E82]" aria-hidden="true" />
               <span>Run Engine Tests</span>
             </button>
           </div>
@@ -129,7 +134,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('audit')}
-                className="text-xs font-semibold text-[#0D6E82] hover:text-[#095666] cursor-pointer whitespace-nowrap"
+                className="text-xs font-semibold text-[#0D6E82] hover:text-[#095666] cursor-pointer whitespace-nowrap rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D6E82]"
               >
                 View Audit →
               </button>
@@ -139,7 +144,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
           {sessionActivities.length === 0 ? (
             <div className="p-10 text-center">
               <div className="w-11 h-11 rounded-lg bg-[#E6F4F7] border border-[#B2DFE7] flex items-center justify-center mx-auto">
-                <FileText className="w-5 h-5 text-[#0D6E82]" />
+                <FileText className="w-5 h-5 text-[#0D6E82]" aria-hidden="true" />
               </div>
               <p className="mt-4 text-sm font-semibold text-[#0E272E]">
                 No documents analyzed in this session yet
@@ -151,10 +156,10 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigate('sanitizer')}
-                className="mt-5 inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold bg-[#0D6E82] hover:bg-[#095666] text-white transition-colors cursor-pointer"
+                className="mt-5 inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold bg-[#0D6E82] hover:bg-[#095666] text-white transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D6E82] focus-visible:ring-offset-2"
               >
                 <span>Open Sanitizer</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
             </div>
           ) : (
@@ -181,11 +186,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                         </div>
                       </td>
                       <td className="py-3 px-4 text-xs text-[#0E272E]">
-                        {entry.mode === 'FULL_MASK'
-                          ? 'Full Mask'
-                          : entry.mode === 'PARTIAL_MASK'
-                          ? 'Partial Mask'
-                          : 'Pseudonymization'}
+                        {getRedactionModeLabel(entry.mode)}
                       </td>
                       <td className="py-3 px-4">
                         {entry.categoriesDetected.length > 0 ? (
@@ -217,17 +218,17 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
         </section>
 
         {/* Quick Navigation Panel */}
-        <section className="lg:col-span-4 space-y-4">
+        <section aria-label="Quick navigation" className="lg:col-span-4 space-y-4">
           <button
             type="button"
             onClick={() => onNavigate('sanitizer')}
-            className="w-full text-left rounded-xl border border-[#DCE4E8] bg-[#FFFFFF] hover:border-[#0D6E82] p-5 transition-colors cursor-pointer group shadow-[0_1px_2px_rgba(14,39,46,0.05)]"
+            className="w-full text-left rounded-xl border border-[#DCE4E8] bg-[#FFFFFF] hover:border-[#0D6E82] p-5 transition-colors cursor-pointer group shadow-[0_1px_2px_rgba(14,39,46,0.05)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D6E82]"
           >
             <div className="flex items-center justify-between">
               <div className="w-9 h-9 rounded-lg bg-[#E6F4F7] border border-[#B2DFE7] flex items-center justify-center">
-                <FileSearch className="w-4 h-4 text-[#0D6E82]" />
+                <FileSearch className="w-4 h-4 text-[#0D6E82]" aria-hidden="true" />
               </div>
-              <ArrowRight className="w-4 h-4 text-[#52666D] group-hover:text-[#0D6E82] transition-colors" />
+              <ArrowRight className="w-4 h-4 text-[#52666D] group-hover:text-[#0D6E82] transition-colors" aria-hidden="true" />
             </div>
             <h3 className="mt-3.5 text-sm font-semibold text-[#0E272E]">
               Interactive Document Sanitizer
@@ -240,13 +241,13 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('audit')}
-            className="w-full text-left rounded-xl border border-[#DCE4E8] bg-[#FFFFFF] hover:border-[#0D6E82] p-5 transition-colors cursor-pointer group shadow-[0_1px_2px_rgba(14,39,46,0.05)]"
+            className="w-full text-left rounded-xl border border-[#DCE4E8] bg-[#FFFFFF] hover:border-[#0D6E82] p-5 transition-colors cursor-pointer group shadow-[0_1px_2px_rgba(14,39,46,0.05)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D6E82]"
           >
             <div className="flex items-center justify-between">
               <div className="w-9 h-9 rounded-lg bg-[#E6F4F7] border border-[#B2DFE7] flex items-center justify-center">
-                <BarChart3 className="w-4 h-4 text-[#0D6E82]" />
+                <BarChart3 className="w-4 h-4 text-[#0D6E82]" aria-hidden="true" />
               </div>
-              <ArrowRight className="w-4 h-4 text-[#52666D] group-hover:text-[#0D6E82] transition-colors" />
+              <ArrowRight className="w-4 h-4 text-[#52666D] group-hover:text-[#0D6E82] transition-colors" aria-hidden="true" />
             </div>
             <h3 className="mt-3.5 text-sm font-semibold text-[#0E272E]">
               Audit &amp; Compliance Exports
@@ -259,13 +260,13 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
           <button
             type="button"
             onClick={() => onNavigate('tests')}
-            className="w-full text-left rounded-xl border border-[#DCE4E8] bg-[#FFFFFF] hover:border-[#0D6E82] p-5 transition-colors cursor-pointer group shadow-[0_1px_2px_rgba(14,39,46,0.05)]"
+            className="w-full text-left rounded-xl border border-[#DCE4E8] bg-[#FFFFFF] hover:border-[#0D6E82] p-5 transition-colors cursor-pointer group shadow-[0_1px_2px_rgba(14,39,46,0.05)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D6E82]"
           >
             <div className="flex items-center justify-between">
               <div className="w-9 h-9 rounded-lg bg-[#E6F4F7] border border-[#B2DFE7] flex items-center justify-center">
-                <FlaskConical className="w-4 h-4 text-[#0D6E82]" />
+                <FlaskConical className="w-4 h-4 text-[#0D6E82]" aria-hidden="true" />
               </div>
-              <ArrowRight className="w-4 h-4 text-[#52666D] group-hover:text-[#0D6E82] transition-colors" />
+              <ArrowRight className="w-4 h-4 text-[#52666D] group-hover:text-[#0D6E82] transition-colors" aria-hidden="true" />
             </div>
             <h3 className="mt-3.5 text-sm font-semibold text-[#0E272E]">
               Verification Suite

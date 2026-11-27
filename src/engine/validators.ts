@@ -89,6 +89,7 @@ export function validateLuhn(raw: string): boolean {
  */
 export function validatePAN(raw: string): boolean {
   const normalized = raw.trim().toUpperCase();
+  if (normalized.length !== 10) return false;
   if (!/^[A-Z]{3}[PCHABGJLFT][A-Z][0-9]{4}[A-Z]$/.test(normalized)) {
     return false;
   }
@@ -130,6 +131,7 @@ export function normalizeIndianPhone(raw: string): string {
  * Strict IPv4 validation (each octet 0-255, no leading zeros unless '0').
  */
 export function validateIPv4(ip: string): boolean {
+  if (ip.length < 7 || ip.length > 15) return false;
   const parts = ip.split('.');
   if (parts.length !== 4) return false;
   return parts.every((part) => {
@@ -144,6 +146,7 @@ export function validateIPv4(ip: string): boolean {
  * Strict IPv6 validation (supports full, compressed ::, loopback ::1, and IPv4-mapped forms).
  */
 export function validateIPv6(ip: string): boolean {
+  if (ip.length < 2 || ip.length > 45) return false;
   if (!ip.includes(':')) return false;
   if (/[^0-9a-fA-F:.]/.test(ip)) return false;
 

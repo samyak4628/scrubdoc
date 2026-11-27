@@ -16,6 +16,7 @@ import {
 import { sanitizeDocument } from '../engine/piiEngine';
 import {
   ALL_CATEGORY_IDS,
+  getRedactionModeLabel,
   PII_CATEGORIES,
   PIICategory,
   RedactionMode,
@@ -26,6 +27,13 @@ import { ScrubDocLogo } from './ScrubDocLogo';
 interface LandingPageProps {
   onEnterWorkspace: (initialTab?: 'dashboard' | 'sanitizer' | 'audit' | 'tests' | 'settings') => void;
 }
+
+const LANDING_NAV_ITEMS: ReadonlyArray<{ label: string; id: string }> = [
+  { label: 'Features', id: 'features' },
+  { label: 'How it works', id: 'how-it-works' },
+  { label: 'Security', id: 'security' },
+  { label: 'Documentation', id: 'documentation' },
+];
 
 const PREVIEW_SAMPLE_TEXT = `Incident #409 — Account Escalation
 Reporter: Ananya Rao (ananya.rao@finvault.in)
@@ -83,22 +91,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterWorkspace }) =>
             aria-label="Primary navigation"
             className="hidden md:flex items-center gap-1 p-1 rounded-full bg-[#EFEFED]/90 border border-[#E2E6E8]"
           >
-            {[
-              { label: 'Features', id: 'features' },
-              { label: 'How it works', id: 'how-it-works' },
-              { label: 'Security', id: 'security' },
-              { label: 'Documentation', id: 'documentation' },
-            ].map((item) => {
+            {LANDING_NAV_ITEMS.map((item) => {
               const isSelected = activeNav === item.id;
               return (
                 <a
                   key={item.id}
                   href={`#${item.id}`}
+                  aria-current={isSelected ? 'location' : undefined}
                   onClick={(e) => {
                     e.preventDefault();
                     scrollToSection(item.id);
                   }}
-                  className={`px-4 py-1.5 rounded-full text-xs font-medium transition-all whitespace-nowrap shrink-0 ${
+                  className={`px-4 py-1.5 rounded-full text-xs font-medium transition-all whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D6E82] ${
                     isSelected
                       ? 'bg-[#FFFFFF] text-[#0E272E] shadow-[0_1px_3px_rgba(14,39,46,0.08)]'
                       : 'text-[#52666D] hover:text-[#0E272E]'
@@ -115,36 +119,39 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterWorkspace }) =>
             <button
               type="button"
               onClick={() => onEnterWorkspace('dashboard')}
-              className="hidden sm:inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full text-xs font-semibold bg-[#0E272E] hover:bg-[#0D6E82] text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[0_2px_6px_rgba(14,39,46,0.12)]"
+              className="hidden sm:inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full text-xs font-semibold bg-[#0E272E] hover:bg-[#0D6E82] text-white transition-colors whitespace-nowrap shrink-0 cursor-pointer shadow-[0_2px_6px_rgba(14,39,46,0.12)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D6E82] focus-visible:ring-offset-2"
             >
               <span>Open workspace</span>
-              <ArrowUpRight className="w-3.5 h-3.5" />
+              <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
             <button
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
-              className="md:hidden p-2 rounded-full border border-[#DCE4E8] bg-[#FFFFFF] text-[#0E272E]"
+              className="md:hidden p-2 rounded-full border border-[#DCE4E8] bg-[#FFFFFF] text-[#0E272E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D6E82]"
               aria-label="Toggle navigation menu"
+              aria-expanded={mobileMenuOpen}
             >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+              {mobileMenuOpen ? (
+                <X className="w-5 h-5" aria-hidden="true" />
+              ) : (
+                <Menu className="w-5 h-5" aria-hidden="true" />
+              )}
             </button>
           </div>
         </div>
 
         {/* Mobile Drawer */}
         {mobileMenuOpen && (
-          <div className="md:hidden border-t border-[#DCE4E8] bg-[#FFFFFF] px-6 py-4 space-y-2">
-            {[
-              { label: 'Features', id: 'features' },
-              { label: 'How it works', id: 'how-it-works' },
-              { label: 'Security', id: 'security' },
-              { label: 'Documentation', id: 'documentation' },
-            ].map((item) => (
+          <nav
+            aria-label="Mobile navigation"
+            className="md:hidden border-t border-[#DCE4E8] bg-[#FFFFFF] px-6 py-4 space-y-2"
+          >
+            {LANDING_NAV_ITEMS.map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={() => scrollToSection(item.id)}
-                className="block w-full text-left py-2 text-sm font-medium text-[#52666D] hover:text-[#0E272E]"
+                className="block w-full text-left py-2 text-sm font-medium text-[#52666D] hover:text-[#0E272E] rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D6E82]"
               >
                 {item.label}
               </button>
@@ -155,14 +162,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterWorkspace }) =>
                 setMobileMenuOpen(false);
                 onEnterWorkspace('dashboard');
               }}
-              className="w-full mt-2 px-5 py-2.5 rounded-full text-sm font-semibold bg-[#0E272E] text-white"
+              className="w-full mt-2 px-5 py-2.5 rounded-full text-sm font-semibold bg-[#0E272E] text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D6E82] focus-visible:ring-offset-2"
             >
               Open workspace
             </button>
-          </div>
+          </nav>
         )}
       </header>
 
+      <main id="main-content" tabIndex={-1} className="focus:outline-none">
       {/* HERO SECTION (Editorial Centered Serif + Orbital Frosted Cards) */}
       <section id="home" className="relative pt-8 pb-16 lg:pt-12 lg:pb-20 px-6">
         <div className="max-w-6xl mx-auto relative">
@@ -215,17 +223,17 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterWorkspace }) =>
               <button
                 type="button"
                 onClick={() => onEnterWorkspace('sanitizer')}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-xs sm:text-sm font-medium bg-[#0E272E] hover:bg-[#0D6E82] text-white transition-colors cursor-pointer whitespace-nowrap shadow-[0_8px_20px_rgba(14,39,46,0.14)]"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-xs sm:text-sm font-medium bg-[#0E272E] hover:bg-[#0D6E82] text-white transition-colors cursor-pointer whitespace-nowrap shadow-[0_8px_20px_rgba(14,39,46,0.14)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D6E82] focus-visible:ring-offset-2"
               >
                 <span>Start sanitizing</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
               </button>
               <button
                 type="button"
                 onClick={() => scrollToSection('live-preview')}
-                className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-xs sm:text-sm font-medium bg-[#FFFFFF] border border-[#E2E6E8] hover:border-[#0D6E82]/50 text-[#0E272E] transition-colors cursor-pointer whitespace-nowrap shadow-[0_2px_6px_rgba(14,39,46,0.04)]"
+                className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-xs sm:text-sm font-medium bg-[#FFFFFF] border border-[#E2E6E8] hover:border-[#0D6E82]/50 text-[#0E272E] transition-colors cursor-pointer whitespace-nowrap shadow-[0_2px_6px_rgba(14,39,46,0.04)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D6E82] focus-visible:ring-offset-2"
               >
-                <Eye className="w-3.5 h-3.5 text-[#0D6E82]" />
+                <Eye className="w-3.5 h-3.5 text-[#0D6E82]" aria-hidden="true" />
                 <span>Live preview</span>
               </button>
             </div>
@@ -422,7 +430,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterWorkspace }) =>
                 <span className="text-xs text-[#52666D]">· Live Browser Engine</span>
               </div>
 
-              <div className="flex items-center gap-1 p-1 rounded-full bg-[#FFFFFF] border border-[#DCE4E8]">
+              <div
+                role="tablist"
+                aria-label="Redaction preview strategy"
+                className="flex items-center gap-1 p-1 rounded-full bg-[#FFFFFF] border border-[#DCE4E8]"
+              >
                 {(
                   [
                     { id: 'FULL_MASK', label: 'Full Mask' },
@@ -433,8 +445,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterWorkspace }) =>
                   <button
                     key={m.id}
                     type="button"
+                    role="tab"
+                    aria-selected={previewMode === m.id}
                     onClick={() => setPreviewMode(m.id)}
-                    className={`px-3.5 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                    className={`px-3.5 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D6E82] ${
                       previewMode === m.id
                         ? 'bg-[#0E272E] text-white'
                         : 'text-[#52666D] hover:text-[#0E272E]'
@@ -447,7 +461,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterWorkspace }) =>
             </div>
 
             <div className="p-5 sm:p-6 space-y-5">
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3" aria-live="polite">
                 <div className="rounded-xl bg-[#F7F7F5] border border-[#DCE4E8] px-4 py-3">
                   <p className="text-xs text-[#52666D]">Detections Found</p>
                   <p className="text-xl font-bold text-[#0E272E] mt-1 tabular-nums">
@@ -469,11 +483,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterWorkspace }) =>
                 <div className="rounded-xl bg-[#F7F7F5] border border-[#DCE4E8] px-4 py-3">
                   <p className="text-xs text-[#52666D]">Active Strategy</p>
                   <p className="text-sm font-semibold text-[#0E272E] mt-2 truncate">
-                    {previewMode === 'FULL_MASK'
-                      ? 'Full Mask'
-                      : previewMode === 'PARTIAL_MASK'
-                      ? 'Partial Mask'
-                      : 'Pseudonymization'}
+                    {getRedactionModeLabel(previewMode)}
                   </p>
                 </div>
               </div>
@@ -777,9 +787,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterWorkspace }) =>
             <button
               type="button"
               onClick={() => onEnterWorkspace('tests')}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[#DCE4E8] bg-[#FFFFFF] hover:bg-[#EEF3F5] text-xs font-semibold text-[#0E272E] transition-colors cursor-pointer shadow-[0_1px_2px_rgba(14,39,46,0.05)]"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-[#DCE4E8] bg-[#FFFFFF] hover:bg-[#EEF3F5] text-xs font-semibold text-[#0E272E] transition-colors cursor-pointer shadow-[0_1px_2px_rgba(14,39,46,0.05)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D6E82]"
             >
-              <FileCode2 className="w-4 h-4 text-[#0D6E82]" />
+              <FileCode2 className="w-4 h-4 text-[#0D6E82]" aria-hidden="true" />
               <span>Run Live Verification Suite</span>
             </button>
           </div>
@@ -863,14 +873,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterWorkspace }) =>
             <button
               type="button"
               onClick={() => onEnterWorkspace('sanitizer')}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-sm font-semibold bg-[#0E272E] hover:bg-[#0D6E82] text-white transition-colors cursor-pointer shadow-[0_6px_18px_rgba(14,39,46,0.14)]"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-full text-sm font-semibold bg-[#0E272E] hover:bg-[#0D6E82] text-white transition-colors cursor-pointer shadow-[0_6px_18px_rgba(14,39,46,0.14)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D6E82] focus-visible:ring-offset-2"
             >
               <span>Start sanitizing</span>
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
         </div>
       </section>
+      </main>
 
       {/* FOOTER */}
       <footer className="border-t border-[#DCE4E8] py-8 px-6 bg-[#FFFFFF]">
@@ -887,25 +898,25 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onEnterWorkspace }) =>
             <button
               type="button"
               onClick={() => scrollToSection('features')}
-              className="hover:text-[#0E272E] cursor-pointer"
+              className="hover:text-[#0E272E] cursor-pointer rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D6E82]"
             >
               Features
             </button>
             <button
               type="button"
               onClick={() => scrollToSection('documentation')}
-              className="hover:text-[#0E272E] cursor-pointer"
+              className="hover:text-[#0E272E] cursor-pointer rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D6E82]"
             >
               Documentation
             </button>
             <button
               type="button"
               onClick={() => onEnterWorkspace('sanitizer')}
-              className="hover:text-[#0E272E] cursor-pointer"
+              className="hover:text-[#0E272E] cursor-pointer rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D6E82]"
             >
               Workspace
             </button>
-            <span className="text-[#DCE4E8]">·</span>
+            <span className="text-[#DCE4E8]" aria-hidden="true">·</span>
             <span>© 2026 ScrubDoc</span>
           </div>
         </div>

@@ -13,6 +13,12 @@ import {
 } from './piiEngine';
 import { parseCSV } from './csv';
 import { SAMPLE_DATASETS } from './samples';
+import {
+  isSafeHttpOrRelativeUrl,
+  MAX_UPLOAD_FILE_BYTES,
+  stripNullBytes,
+  validateUploadedFile,
+} from './security';
 import { ALL_CATEGORY_IDS, PIICategory, RedactionMode } from './types';
 import {
   computeVerhoeffCheckDigit,
@@ -77,6 +83,9 @@ function assert(condition: boolean, message: string): void {
   if (!condition) throw new Error(message);
 }
 
+/**
+ * Executes ScrubDoc's deterministic unit, security, and boundary verification suite.
+ */
 export function runAllVerificationTests(): VerificationTestCase[] {
   const results: VerificationTestCase[] = [];
 
@@ -514,6 +523,196 @@ export function runAllVerificationTests(): VerificationTestCase[] {
         verifiedEntries = report.redactedEntries.length;
       }
       return `Verified ${verifiedEntries} audit entries across all 3 redaction modes match engine counts with zero raw PII.`;
+    })
+  );
+
+  results.push(
+    runSingleTest('security-xss-neutralization', 'XSS Payload Sanitization & Escaped Text Integrity', 'Security Hardening', () => {
+      const payload =
+        'Alert: <script>alert(1)</script> | Img: <img src=x onerror=alert(1)> | Link: javascript:alert(1) | Mail: aarav.sharma@finvault.in | PAN: ABCPD1234F';
+      const res = sanitizeDocument(payload, 'FULL_MASK', ALL_ENABLED);
+
+      assert(res.categoryCounts.EMAIL === 1, 'Email not detected alongside XSS payload');
+      assert(res.categoryCounts.PAN === 1, 'PAN not detected alongside XSS payload');
+      assert(!res.sanitizedText.includes('aarav.sharma@finvault.in'), 'Email leaked in XSS test');
+      assert(!res.sanitizedText.includes('ABCPD1234F'), 'PAN leaked in XSS test');
+      assert(
+        res.sanitizedText.includes('<script>alert(1)</script>'),
+        'Non-PII markup should remain intact as plain escaped text data'
+      );
+      assert(
+        res.sanitizedSegments.map((s) => s.text).join('') === res.sanitizedText,
+        'Segment stream drifted from sanitized output'
+      );
+      assert(!isSafeHttpOrRelativeUrl('javascript:alert(1)'), 'javascript: scheme was not blocked');
+      assert(!isSafeHttpOrRelativeUrl('data:text/html,<script>alert(1)</script>'), 'data: scheme was not blocked');
+      assert(isSafeHttpOrRelativeUrl('#features'), 'Relative hash link falsely blocked');
+
+      const audit = generateAuditReport(res, 'xss_probe.txt', DEFAULT_ENGINE_SETTINGS);
+      const serialized = JSON.stringify(audit);
+      assert(!serialized.includes('aarav.sharma@finvault.in'), 'Audit leaked raw email');
+      assert(!serialized.includes('ABCPD1234F'), 'Audit leaked raw PAN');
+      return 'Sanitized PII inside XSS payloads while preserving literal escaped text and blocking unsafe URL schemes.';
+    })
+  );
+
+  results.push(
+    runSingleTest('security-upload-validation', 'File Allowlist, 5 MB Cap & Null-Byte Stripping', 'Security Hardening', () => {
+      assert(
+        validateUploadedFile({ name: 'logs.txt', size: 1024, type: 'text/plain' }).ok,
+        'Valid TXT upload rejected'
+      );
+      assert(
+        validateUploadedFile({ name: 'batch.CSV', size: 2048, type: 'text/csv' }).ok,
+        'Valid uppercase CSV upload rejected'
+      );
+      assert(
+        validateUploadedFile({ name: 'report.csv', size: 512, type: '' }).ok,
+        'CSV with empty browser MIME rejected'
+      );
+
+      assert(
+        !validateUploadedFile({ name: 'payload.html', size: 100, type: 'text/html' }).ok,
+        'HTML upload was allowed'
+      );
+      assert(
+        !validateUploadedFile({ name: 'evil.svg', size: 100, type: 'image/svg+xml' }).ok,
+        'SVG upload was allowed'
+      );
+      assert(
+        !validateUploadedFile({ name: 'spoofed.txt', size: 100, type: 'application/javascript' }).ok,
+        'JS MIME spoofed as .txt was allowed'
+      );
+
+      const oversized = validateUploadedFile({
+        name: 'huge.csv',
+        size: MAX_UPLOAD_FILE_BYTES + 1,
+        type: 'text/csv',
+      });
+      assert(!oversized.ok && oversized.title.includes('5 MB'), 'Oversized >5 MB upload was not rejected');
+
+      const nullByteInput = 'Email:\x00 aarav\x00.sharma@finvault.in | PAN:\x00 ABCPD\x001234F';
+      assert(!stripNullBytes(nullByteInput).includes('\x00'), 'Null bytes survived stripNullBytes');
+      const res = sanitizeDocument(nullByteInput, 'FULL_MASK', ALL_ENABLED);
+      assert(!res.sanitizedText.includes('\x00'), 'Null bytes survived sanitizeDocument');
+      assert(res.categoryCounts.EMAIL === 1 && res.categoryCounts.PAN === 1, 'Null bytes bypassed PII detection');
+      return 'Enforced .txt/.csv allowlist, MIME checks, 5 MB size limit, and null-byte stripping.';
+    })
+  );
+
+  results.push(
+    runSingleTest('security-redos-resilience', 'ReDoS Resilience on Adversarial Inputs', 'Security Hardening', () => {
+      const adversarialInputs = [
+        'a.'.repeat(25000),
+        'a@1.'.repeat(15000),
+        ':'.repeat(25000),
+        '1234-'.repeat(15000),
+      ];
+
+      const t0 = typeof performance !== 'undefined' ? performance.now() : Date.now();
+      for (const bad of adversarialInputs) {
+        const res = sanitizeDocument(bad, 'PSEUDONYMIZATION', ALL_ENABLED);
+        assert(res.totalDetections === 0, 'Adversarial input triggered false PII match');
+      }
+      assert(!validateIPv6('a'.repeat(50000)), 'Oversized IPv6 input not rejected early');
+      assert(!validateIPv4('1.'.repeat(50000)), 'Oversized IPv4 input not rejected early');
+      const elapsedMs = (typeof performance !== 'undefined' ? performance.now() : Date.now()) - t0;
+
+      assert(elapsedMs < 300, `Adversarial ReDoS check took too long: ${elapsedMs.toFixed(1)}ms`);
+      return `Processed 170k+ adversarial characters in ${elapsedMs.toFixed(1)}ms with zero backtracking stalls.`;
+    })
+  );
+
+  results.push(
+    runSingleTest('security-csp-and-zero-egress', 'CSP Directives & Zero Outbound Network Invariants', 'Security Hardening', () => {
+      const sampleRes = sanitizeDocument(SAMPLE_DATASETS[0].content, 'PSEUDONYMIZATION', ALL_ENABLED);
+      const audit = generateAuditReport(sampleRes, 'kyc_escalation_log.txt', DEFAULT_ENGINE_SETTINGS);
+
+      assert(audit.processingEnvironment === 'client-browser-only', 'Processing environment drifted');
+      assert(audit.outboundNetworkRequests === 0, 'Expected zero outbound network requests');
+      assert(audit.processingStatus === 'COMPLETED', 'Expected COMPLETED processingStatus');
+
+      if (typeof document !== 'undefined') {
+        const cspMeta = document.querySelector('meta[http-equiv="Content-Security-Policy"]');
+        const cspContent = cspMeta?.getAttribute('content') ?? '';
+        assert(cspContent.includes("connect-src 'none'"), 'Browser CSP missing connect-src none');
+        assert(cspContent.includes("object-src 'none'"), 'Browser CSP missing object-src none');
+        assert(cspContent.includes("form-action 'none'"), 'Browser CSP missing form-action none');
+        const referrerMeta = document.querySelector('meta[name="referrer"]');
+        assert(referrerMeta?.getAttribute('content') === 'no-referrer', 'Missing no-referrer meta tag');
+      }
+      return 'Verified client-only execution, zero outbound requests, and strict CSP/referrer metadata.';
+    })
+  );
+
+  results.push(
+    runSingleTest('boundary-empty-whitespace', 'Empty & Whitespace-Only Input Boundary', 'Boundary Conditions', () => {
+      const emptyTxt = sanitizeDocument('', 'PSEUDONYMIZATION', ALL_ENABLED);
+      assert(emptyTxt.sanitizedText === '', 'Empty TXT did not remain empty');
+      assert(emptyTxt.totalDetections === 0 && emptyTxt.uniqueSensitiveValues === 0, 'Empty TXT had detections');
+      assert(emptyTxt.completionRate === 100, 'Empty TXT completionRate mismatch');
+
+      const emptyCsv = sanitizeDocument('', 'FULL_MASK', ALL_ENABLED, { isCsv: true });
+      assert(emptyCsv.sanitizedText === '' && emptyCsv.csvRowsProcessed === 0, 'Empty CSV state mismatch');
+
+      const whitespace = '   \t\t  \n  \r\n   ';
+      const wsRes = sanitizeDocument(whitespace, 'PARTIAL_MASK', ALL_ENABLED);
+      assert(wsRes.sanitizedText === whitespace, 'Whitespace-only text was altered');
+      assert(wsRes.totalDetections === 0 && wsRes.originalSegments.length === 1, 'Whitespace-only produced matches');
+      return 'Handled empty TXT/CSV and whitespace-only buffers with 0 false detections and exact formatting.';
+    })
+  );
+
+  results.push(
+    runSingleTest('boundary-unicode-emoji', 'Unicode, Devanagari & Emoji Adjacent Offsets', 'Boundary Conditions', () => {
+      const text =
+        '🔐 ग्राहक: आरव (aarav@finvault.in) 🇮🇳 📞+91 98765 43210 | कार्ड💳4532-0151-1283-0366 | पैन:ABCPD1234F ✨';
+      const res = sanitizeDocument(text, 'PSEUDONYMIZATION', ALL_ENABLED);
+
+      assert(res.categoryCounts.EMAIL === 1, `Expected 1 email, got ${res.categoryCounts.EMAIL}`);
+      assert(res.categoryCounts.INDIAN_PHONE === 1, `Expected 1 phone, got ${res.categoryCounts.INDIAN_PHONE}`);
+      assert(res.categoryCounts.CREDIT_CARD === 1, `Expected 1 card, got ${res.categoryCounts.CREDIT_CARD}`);
+      assert(res.categoryCounts.PAN === 1, `Expected 1 PAN, got ${res.categoryCounts.PAN}`);
+
+      for (const m of res.matches) {
+        assert(text.slice(m.start, m.end) === m.originalValue, `Unicode offset drift on ${m.category}`);
+      }
+      assert(res.sanitizedText.includes('🔐 ग्राहक: आरव (USER_01) 🇮🇳'), 'Emoji/Devanagari corrupted around email');
+      assert(res.sanitizedText.includes('कार्ड💳CARD_01 | पैन:PAN_01 ✨'), 'Emoji/Devanagari corrupted around card/PAN');
+      return 'Preserved UTF-16 surrogate-pair emojis and Devanagari script with exact PII slice offsets.';
+    })
+  );
+
+  results.push(
+    runSingleTest('boundary-line-endings', 'CRLF (\\r\\n) vs LF (\\n) Line-Ending Preservation', 'Boundary Conditions', () => {
+      const crlfDoc = 'A: a@x.in\r\nB: +91 98765 43210\r\nC: 10.0.0.1';
+      const lfDoc = 'A: a@x.in\nB: +91 98765 43210\nC: 10.0.0.1';
+
+      const rCrlf = sanitizeDocument(crlfDoc, 'FULL_MASK', ALL_ENABLED);
+      const rLf = sanitizeDocument(lfDoc, 'FULL_MASK', ALL_ENABLED);
+
+      assert(rCrlf.sanitizedText === 'A: [REDACTED]\r\nB: [REDACTED]\r\nC: [REDACTED]', 'CRLF lines altered');
+      assert(rLf.sanitizedText === 'A: [REDACTED]\nB: [REDACTED]\nC: [REDACTED]', 'LF lines altered');
+      assert(!rLf.sanitizedText.includes('\r'), 'Unexpected CR injected into LF document');
+      return 'Preserved exact CRLF and LF line separators without cross-contamination.';
+    })
+  );
+
+  results.push(
+    runSingleTest('boundary-max-length', 'Large ~500k Character Document Processing', 'Boundary Conditions', () => {
+      const fillerLine = 'Audit log heartbeat OK — status nominal without personal attributes.\n';
+      const repeats = 7000; // ~476k chars
+      const bigDoc =
+        'Start: lead@finvault.in\n' +
+        fillerLine.repeat(repeats) +
+        'End: +91 98765 43210 | ABCPD1234F';
+      assert(bigDoc.length > 450000, 'Expected >450k chars test document');
+
+      const res = sanitizeDocument(bigDoc, 'PSEUDONYMIZATION', ALL_ENABLED);
+      assert(res.totalDetections === 3, `Expected 3 matches in large doc, got ${res.totalDetections}`);
+      assert(res.sanitizedText.startsWith('Start: USER_01\n'), 'Large doc start replacement mismatch');
+      assert(res.sanitizedText.endsWith('End: PHONE_01 | PAN_01'), 'Large doc end replacement mismatch');
+      return `Processed ${bigDoc.length.toLocaleString()} characters in ${res.processingTimeMs}ms with exact edge redactions.`;
     })
   );
 

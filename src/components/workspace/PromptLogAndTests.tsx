@@ -43,15 +43,18 @@ export const PromptLogAndTests: React.FC<PromptLogAndTestsProps> = ({
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="font-mono text-xs font-semibold text-[#0E272E] tabular-nums">
+            <span
+              aria-live="polite"
+              className="font-mono text-xs font-semibold text-[#0E272E] tabular-nums"
+            >
               {passedCount}/{testResults.length} Passing
             </span>
             <button
               type="button"
               onClick={handleRunTests}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold bg-[#0D6E82] hover:bg-[#095666] text-white transition-colors cursor-pointer shadow-[0_1px_2px_rgba(14,39,46,0.05)]"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold bg-[#0D6E82] hover:bg-[#095666] text-white transition-colors cursor-pointer shadow-[0_1px_2px_rgba(14,39,46,0.05)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D6E82] focus-visible:ring-offset-2"
             >
-              <Play className="w-3.5 h-3.5" />
+              <Play className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Run All Verification Tests</span>
             </button>
           </div>
@@ -65,9 +68,9 @@ export const PromptLogAndTests: React.FC<PromptLogAndTestsProps> = ({
             >
               <div className="flex items-start gap-3">
                 {tc.passed ? (
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" aria-hidden="true" />
                 ) : (
-                  <XCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                  <XCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" aria-hidden="true" />
                 )}
                 <div>
                   <div className="flex flex-wrap items-center gap-2">

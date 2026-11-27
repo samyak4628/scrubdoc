@@ -8,6 +8,19 @@ export type PIICategory =
 
 export type RedactionMode = 'FULL_MASK' | 'PARTIAL_MASK' | 'PSEUDONYMIZATION';
 
+export const REDACTION_MODE_LABELS: Record<RedactionMode, string> = {
+  FULL_MASK: 'Full Mask',
+  PARTIAL_MASK: 'Partial Mask',
+  PSEUDONYMIZATION: 'Pseudonymization',
+};
+
+/**
+ * Returns the human-readable display label for a redaction mode.
+ */
+export function getRedactionModeLabel(mode: RedactionMode): string {
+  return REDACTION_MODE_LABELS[mode];
+}
+
 export interface CategoryMeta {
   id: PIICategory;
   label: string;

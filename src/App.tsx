@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { LandingPage } from './components/LandingPage';
 import { ToastContainer, ToastItem } from './components/Toast';
@@ -22,6 +22,7 @@ import {
   DEFAULT_ENGINE_SETTINGS,
   sanitizeDocument,
 } from './engine/piiEngine';
+import { stripNullBytes } from './engine/security';
 import {
   ActivityMetadataEntry,
   ALL_CATEGORY_IDS,
@@ -37,7 +38,7 @@ function triggerBrowserDownload(content: string, fileName: string, mimeType: str
   const anchor = document.createElement('a');
   anchor.href = url;
   anchor.download = fileName;
-  anchor.rel = 'noopener';
+  anchor.rel = 'noopener noreferrer';
   document.body.appendChild(anchor);
   anchor.click();
   document.body.removeChild(anchor);
@@ -107,7 +108,7 @@ export default function App() {
     text: string,
     opts?: { fileName?: string; isCsv?: boolean }
   ) => {
-    setInputText(text);
+    setInputText(stripNullBytes(text));
     if (opts?.fileName !== undefined) setFileName(opts.fileName);
     if (opts?.isCsv !== undefined) setIsCsv(opts.isCsv);
   };
@@ -222,6 +223,12 @@ export default function App() {
 
   return (
     <>
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-lg focus:bg-[#0E272E] focus:text-white focus:text-xs focus:font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0D6E82]"
+      >
+        Skip to main content
+      </a>
       <AnimatePresence mode="wait">
         {view === 'landing' ? (
           <motion.div

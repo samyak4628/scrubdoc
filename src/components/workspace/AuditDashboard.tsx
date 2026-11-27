@@ -12,6 +12,7 @@ import { generateAuditReport } from '../../engine/piiEngine';
 import {
   ALL_CATEGORY_IDS,
   EngineSettings,
+  getRedactionModeLabel,
   PII_CATEGORIES,
   PIICategory,
   SanitizationResult,
@@ -93,10 +94,10 @@ export const AuditDashboard: React.FC<AuditDashboardProps> = ({
         <button
           type="button"
           onClick={onGoToSanitizer}
-          className="mt-6 inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold bg-[#0D6E82] hover:bg-[#095666] text-white cursor-pointer"
+          className="mt-6 inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold bg-[#0D6E82] hover:bg-[#095666] text-white cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D6E82] focus-visible:ring-offset-2"
         >
           <span>Open Sanitizer</span>
-          <ArrowRight className="w-4 h-4" />
+          <ArrowRight className="w-4 h-4" aria-hidden="true" />
         </button>
       </div>
     );
@@ -135,11 +136,7 @@ export const AuditDashboard: React.FC<AuditDashboardProps> = ({
         <div className="rounded-xl border border-[#DCE4E8] bg-[#FFFFFF] p-5 shadow-[0_1px_2px_rgba(14,39,46,0.05)]">
           <p className="text-xs font-medium text-[#52666D]">Selected Redaction Mode</p>
           <p className="mt-2 text-xl font-bold text-[#0E272E]">
-            {result.mode === 'FULL_MASK'
-              ? 'Full Mask'
-              : result.mode === 'PARTIAL_MASK'
-              ? 'Partial Mask'
-              : 'Pseudonymization'}
+            {getRedactionModeLabel(result.mode)}
           </p>
           <p className="mt-2 text-xs text-[#52666D]">
             {result.isCsv ? `CSV (${result.csvRowsProcessed ?? 0} rows)` : 'Plain Text Document'}
@@ -225,7 +222,14 @@ export const AuditDashboard: React.FC<AuditDashboardProps> = ({
               </div>
             ) : (
               <div className="relative w-44 h-44 flex items-center justify-center">
-                <svg viewBox="0 0 140 140" className="w-full h-full -rotate-90">
+                <svg
+                  viewBox="0 0 140 140"
+                  role="img"
+                  aria-label={`Composition breakdown of ${result.totalDetections} detected PII entities: ${donutSegments
+                    .map((s) => `${PII_CATEGORIES[s.category].shortLabel} ${s.percent}%`)
+                    .join(', ')}`}
+                  className="w-full h-full -rotate-90"
+                >
                   <circle
                     cx="70"
                     cy="70"
@@ -301,27 +305,27 @@ export const AuditDashboard: React.FC<AuditDashboardProps> = ({
             <button
               type="button"
               onClick={onExportTxt}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[#DCE4E8] bg-[#FFFFFF] hover:bg-[#EEF3F5] text-xs font-semibold text-[#0E272E] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[#DCE4E8] bg-[#FFFFFF] hover:bg-[#EEF3F5] text-xs font-semibold text-[#0E272E] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D6E82] focus-visible:ring-offset-2"
             >
-              <FileText className="w-4 h-4 text-[#0D6E82]" />
+              <FileText className="w-4 h-4 text-[#0D6E82]" aria-hidden="true" />
               <span>Download TXT</span>
             </button>
 
             <button
               type="button"
               onClick={onExportCsv}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[#DCE4E8] bg-[#FFFFFF] hover:bg-[#EEF3F5] text-xs font-semibold text-[#0E272E] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-[#DCE4E8] bg-[#FFFFFF] hover:bg-[#EEF3F5] text-xs font-semibold text-[#0E272E] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D6E82] focus-visible:ring-offset-2"
             >
-              <FileSpreadsheet className="w-4 h-4 text-[#0D6E82]" />
+              <FileSpreadsheet className="w-4 h-4 text-[#0D6E82]" aria-hidden="true" />
               <span>Download CSV</span>
             </button>
 
             <button
               type="button"
               onClick={onExportAuditJson}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0D6E82] hover:bg-[#095666] text-xs font-semibold text-white transition-colors cursor-pointer shadow-[0_1px_2px_rgba(14,39,46,0.05)]"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#0D6E82] hover:bg-[#095666] text-xs font-semibold text-white transition-colors cursor-pointer shadow-[0_1px_2px_rgba(14,39,46,0.05)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D6E82] focus-visible:ring-offset-2"
             >
-              <Download className="w-4 h-4" />
+              <Download className="w-4 h-4" aria-hidden="true" />
               <span>Download JSON Audit Report</span>
             </button>
           </div>
@@ -330,16 +334,17 @@ export const AuditDashboard: React.FC<AuditDashboardProps> = ({
         {/* Redacted Entries Table (Zero Raw PII) */}
         <div className="mt-6 border-t border-[#DCE4E8] pt-5">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
-            <h3 className="text-xs font-semibold text-[#0E272E]">
+            <h3 aria-live="polite" className="text-xs font-semibold text-[#0E272E]">
               Sanitized Detection Ledger ({auditReport.redactedEntries.length} entries · Raw PII
               excluded · <span className="font-mono text-[#0D6E82]">{auditReport.reportId}</span>)
             </h3>
             <button
               type="button"
+              aria-expanded={showJsonPreview}
               onClick={() => setShowJsonPreview((v) => !v)}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0D6E82] hover:text-[#095666] cursor-pointer"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0D6E82] hover:text-[#095666] cursor-pointer rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0D6E82]"
             >
-              <FileCode2 className="w-3.5 h-3.5" />
+              <FileCode2 className="w-3.5 h-3.5" aria-hidden="true" />
               <span>{showJsonPreview ? 'Hide JSON Preview' : 'Inspect JSON Audit Artifact'}</span>
             </button>
           </div>
