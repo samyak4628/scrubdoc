@@ -1,0 +1,6 @@
+{
+  "name": "Cloakify — Browser-Based PII Detection & Sanitization",
+  "description": "A privacy-first browser-based PII detection and sanitization platform that detects, classifies, masks, and pseudonymizes sensitive information locally.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
